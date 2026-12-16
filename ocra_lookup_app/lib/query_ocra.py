@@ -1,6 +1,6 @@
 import logging, pprint, os
-# import pmysql
-import pymysql.cursors
+import MySQLdb.connections
+import MySQLdb.cursors
 
 
 log = logging.getLogger(__name__)
@@ -17,7 +17,7 @@ class QueryOcra:
             Called by ... """
         class_id_list = []
         ## run query to get class_id entries ----------------------------
-        db_connection: pymysql.connections.Connection = self.db_stuff.get_db_connection()  # connection configured to return rows in dictionary format
+        db_connection: MySQLdb.connections.Connection = self.db_stuff.get_db_connection()  # connection configured to return rows in dictionary format
         sql = f"SELECT * FROM `banner_courses` WHERE `subject` LIKE '{course_department_code}' AND `course` LIKE '{course_number}' ORDER BY `banner_courses`.`term` DESC"
         log.debug( f'sql, ``{sql}``' )
         result_set: list = []
@@ -44,7 +44,7 @@ class QueryOcra:
             Called by...  """
         log.debug( f'starting get_ocra_instructor_email_from_classid() with class_id, ``{class_id}``' )
         ## run query to get email address -------------------------------
-        db_connection: pymysql.connections.Connection = self.db_stuff.get_db_connection()  # connection configured to return rows in dictionary format
+        db_connection: MySQLdb.connections.Connection = self.db_stuff.get_db_connection()  # connection configured to return rows in dictionary format
         sql = f"SELECT classes.classid, instructors.facultyid, instructors.email FROM reserves.classes, reserves.instructors WHERE classes.facultyid = instructors.facultyid AND classid = {class_id}"
         log.debug( f'sql, ``{sql}``' )
         result_set: list = []
@@ -158,33 +158,35 @@ class DbStuff:
         self.CDL_PASSWORD = os.environ['OCRA_LKP__CDL_DB_PASSWORD']
         self.CDL_DB = os.environ['OCRA_LKP__CDL_DB_DATABASE_NAME']
 
-    def get_db_connection( self ) -> pymysql.connections.Connection:
+    def get_db_connection( self ) -> MySQLdb.connections.Connection:
         """ Returns a connection to the database. """
         log.debug( 'starting get_db_connection()' )
         try:
-            db_connection: pymysql.connections.Connection = pymysql.connect(  ## the with auto-closes the connection on any problem
+            db_connection: MySQLdb.connections.Connection = MySQLdb.connect(  ## the with auto-closes the connection on any problem
                     host=self.HOST,
                     user=self.USERNAME,
                     password=self.PASSWORD,
                     database=self.DB,
                     charset='utf8mb4',
-                    cursorclass=pymysql.cursors.DictCursor )  # DictCursor means results will be dictionaries (yay!)
-            log.debug( f'made db_connection with PyMySQL.connect(), ``{db_connection}``' )
+                    multi_statements=False,
+                    cursorclass=MySQLdb.cursors.DictCursor )  # DictCursor means results will be dictionaries (yay!)
+            log.debug( f'made db_connection with MySQLdb.connect(), ``{db_connection}``' )
         except:
-            log.exception( f'PyMySQL.connect() failed; traceback follows...' )
+            log.exception( f'MySQLdb.connect() failed; traceback follows...' )
             raise   ## re-raise the exception
         return db_connection
 
     def get_CDL_db_connection( self ):  # yes, yes, i should obviously refactor these two
         log.debug( 'starting get_CDL_db_connection()' )
-        db_connection = pymysql.connect(  ## the with auto-closes the connection on any problem
+        db_connection = MySQLdb.connect(  ## the with auto-closes the connection on any problem
                 host=self.HOST,
                 user=self.CDL_USERNAME,
                 password=self.CDL_PASSWORD,
                 database=self.CDL_DB,
                 charset='utf8mb4',
-                cursorclass=pymysql.cursors.DictCursor )  # DictCursor means results will be dictionaries (yay!)
-        log.debug( f'made db_connection with PyMySQL.connect(), ``{db_connection}``' )
+                multi_statements=False,
+                cursorclass=MySQLdb.cursors.DictCursor )  # DictCursor means results will be dictionaries (yay!)
+        log.debug( f'made db_connection with MySQLdb.connect(), ``{db_connection}``' )
         return db_connection
 
     ## end class DbStuff()

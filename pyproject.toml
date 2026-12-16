@@ -7,14 +7,14 @@ requires-python = ">=3.12.16,<3.13"
 dependencies = [
     "django~=5.2.0",
     "fuzzywuzzy~=0.18.0",
-    "pymysql[rsa]~=1.2.0",
+    "mysqlclient~=2.1.0",
     "python-dotenv~=1.2.0",
 ]
 
 [dependency-groups]
 local = []
-staging = ["mysqlclient~=2.1.0"]
-prod = ["mysqlclient~=2.1.0"]
+staging = []
+prod = []
 
 [tool.uv]
 required-version = ">=0.13.4"   # Addresses Critical CVE-2026-119327. <https://github.com/advisories/GHSA-hq85-5cpj-mr62>

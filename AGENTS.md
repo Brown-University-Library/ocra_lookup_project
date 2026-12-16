@@ -237,9 +237,9 @@ When implementing a change (especially from an issue/task):
 
 ## Agent project index
 
-- Start with `pyproject.toml` and `uv.lock`. The application uses Python 3.12 and Django 5.2. `local` uses SQLite. Both `staging` and `prod` add the MySQL driver. The older requirements files under `config/` are historical.
+- Start with `pyproject.toml` and `uv.lock`. The application uses Python 3.12 and Django 5.2. All groups install `mysqlclient` for OCRA and CDL. Django uses SQLite locally and the same MySQL driver on staging and production. The older requirements files under `config/` are historical.
 - `config/settings.py` loads `../.env` directly for management commands, WSGI and tests. Existing process values take precedence. Relative paths in settings start at the checkout. See `example.env` for the variables.
-- `manage.py test` delegates to `run_tests.py`. Keep test setup there. Both commands override `OCRA_LKP__DATABASES_JSON` before Django starts so tests always use in-memory SQLite, even when the app uses MySQL. They redirect file access and block direct PyMySQL calls. Check MySQL-specific behavior separately.
+- `manage.py test` delegates to `run_tests.py`. Keep test setup there. Both commands override `OCRA_LKP__DATABASES_JSON` before Django starts so tests always use in-memory SQLite, even when the app uses MySQL. They redirect file access and block `MySQLdb.connect()`. Check MySQL-specific behavior separately.
 - All tests are in `ocra_lookup_app/tests.py`. The five classes are `ErrorCheckTest`, `CourseInfoTest`, `LookupTest`, `EnvironmentTest` and `VersionTest`.
 - Keep `ocra_lookup_app/migrations/` under version control. The four original migrations create `CourseInfo`, allow empty data and add term, year and title. Preserve their names and dependencies. Compare `migrate --plan` with database history before changing existing data.
 - Staff use `find/` to prepare a course reading list for Leganto. Start with `config/urls.py`, `ocra_lookup_app/views.py`, and `ocra_lookup_app/forms.py`. The templates are in `ocra_lookup_app/templates/`. The HTMX examples have separate routes.
