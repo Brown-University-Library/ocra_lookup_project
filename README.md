@@ -4,7 +4,6 @@ Staff enter a course code and instructor email to find an OCRA reading list. The
 
 - [Local setup](#local-setup)
 - [Tests](#tests)
-- [Local Docker setup](#local-docker-setup)
 - [Primary dependencies](#primary-dependencies)
 
 ## Local setup
@@ -43,15 +42,6 @@ The first command runs all tests in `ocra_lookup_app/tests.py`. The second runs 
 Both test commands use an in-memory SQLite database in every environment, even when the app uses MySQL. Before Django reads `../.env`, `run_tests.py` overrides `OCRA_LKP__DATABASES_JSON` for the test process only. The tests need no MySQL permissions and leave the application database untouched. They do not check MySQL-specific behavior.
 
 The test runner also redirects the PDF index, TSV output and static files to a temporary directory and discards file logs. It blocks direct PyMySQL connections to OCRA and CDL. The lookup tests supply sample readings.
-
-## Local Docker setup
-
-Prepare the same outer files and directories as in [Local setup](#local-setup). Compose mounts them into the container and uses the local SQLite file. Run migrations once for a new database, then start the app.
-
-```sh
-docker compose run --rm web uv run --locked ./manage.py migrate
-docker compose up --build
-```
 
 ## Primary dependencies
 
