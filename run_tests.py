@@ -13,8 +13,8 @@ from django.core.management import execute_from_command_line
 
 def reject_connection(*args: object, **kwargs: object) -> None:
     """
-    Stops a direct lookup before mysqlclient opens a connection.
-    Called by: application code that calls MySQLdb.connect()
+    Stops a direct lookup before either driver opens a connection.
+    Called by: application code that calls MySQLdb.connect() or pymysql.connect()
     """
     raise AssertionError('Tests must mock OCRA and CDL lookups.')
 
@@ -25,6 +25,7 @@ def setup_worker() -> None:
     Called by: Django's parallel test runner
     """
     patch('MySQLdb.connect', reject_connection).start()
+    patch('pymysql.connect', reject_connection).start()
 
 
 def run_tests(args: list[str]) -> None:
@@ -45,10 +46,11 @@ def run_tests(args: list[str]) -> None:
             'OCRA_LKP__STATIC_ROOT': str(Path(folder) / 'static'),
             'OCRA_LKP__LOG_PATH': os.devnull,
         }
-        ## OCRA and CDL use mysqlclient directly, outside Django's database settings.
+        ## Both lookups open connections outside Django's database settings.
         with (
             patch.dict(os.environ, overrides),
             patch('MySQLdb.connect', reject_connection),
+            patch('pymysql.connect', reject_connection),
             patch('django.test.runner.ParallelTestSuite.process_setup', setup_worker),
         ):
             execute_from_command_line([sys.argv[0], 'test', *args])

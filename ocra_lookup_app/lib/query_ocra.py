@@ -1,7 +1,11 @@
-import logging, pprint, os
+import logging
+import os
+import pprint
+
 import MySQLdb.connections
 import MySQLdb.cursors
-
+import pymysql.connections
+import pymysql.cursors
 
 log = logging.getLogger(__name__)
 
@@ -174,17 +178,18 @@ class DbStuff:
             raise   ## re-raise the exception
         return db_connection
 
-    def get_CDL_db_connection( self ):  # yes, yes, i should obviously refactor these two
-        log.debug( 'starting get_CDL_db_connection()' )
-        db_connection = MySQLdb.connect(  ## the with auto-closes the connection on any problem
-                host=self.HOST,
-                user=self.CDL_USERNAME,
-                password=self.CDL_PASSWORD,
-                database=self.CDL_DB,
-                charset='utf8mb4',
-                multi_statements=False,
-                cursorclass=MySQLdb.cursors.DictCursor )  # DictCursor means results will be dictionaries (yay!)
-        log.debug( f'made db_connection with MySQLdb.connect(), ``{db_connection}``' )
-        return db_connection
+    def get_CDL_db_connection(self) -> pymysql.connections.Connection:
+        """
+        Opens a CDL connection that returns rows by column name.
+        Called by: cdl.CDL_Checker.populate_cdl_titles()
+        """
+        return pymysql.connect(
+            host=self.HOST,
+            user=self.CDL_USERNAME,
+            password=self.CDL_PASSWORD,
+            database=self.CDL_DB,
+            charset='utf8mb4',
+            cursorclass=pymysql.cursors.DictCursor,
+        )
 
     ## end class DbStuff()

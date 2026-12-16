@@ -16,6 +16,7 @@ from django.core.exceptions import ValidationError
 from django.http import FileResponse, HttpResponse
 from django.test import Client, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
+from pymysql.cursors import DictCursor as CDLDictCursor
 
 from ocra_lookup_app.lib.cdl import CDL_Checker
 from ocra_lookup_app.lib.query_ocra import DbStuff, QueryOcra
@@ -197,18 +198,22 @@ class EnvironmentTest(SimpleTestCase):
 
     def test_direct_connections_are_blocked(self) -> None:
         """
-        Checks that the test runner blocks both lookups before mysqlclient opens a connection.
+        Checks that the test runner blocks both lookups before either driver connects.
         """
         databases = DbStuff()
-        with patch('MySQLdb.connections.Connection') as connection:
+        with (
+            patch('MySQLdb.connections.Connection') as mysql_connection,
+            patch('pymysql.connections.Connection.connect') as pymysql_connection,
+        ):
             for connect in (databases.get_db_connection, databases.get_CDL_db_connection):
                 with self.subTest(connect=connect.__name__), self.assertRaisesRegex(AssertionError, 'mock OCRA and CDL'):
                     connect()
-            connection.assert_not_called()
+            mysql_connection.assert_not_called()
+            pymysql_connection.assert_not_called()
 
     def test_lookup_connections(self) -> None:
         """
-        Checks that OCRA and CDL use separate credentials and read rows by column name.
+        Checks that OCRA and CDL use their own drivers and credentials and read rows by column name.
         """
         sample = {
             'OCRA_LKP__DB_HOST': 'localhost',
@@ -219,7 +224,7 @@ class EnvironmentTest(SimpleTestCase):
             'OCRA_LKP__CDL_DB_PASSWORD': 'sample-title',
             'OCRA_LKP__CDL_DB_DATABASE_NAME': 'titles',
         }
-        with patch.dict(os.environ, sample), patch('MySQLdb.connect') as connect:
+        with patch.dict(os.environ, sample), patch('MySQLdb.connect') as connect, patch('pymysql.connect') as cdl_connect:
             connection = connect.return_value
             cursor = connection.cursor.return_value.__enter__.return_value
             cursor.fetchall.return_value = ({'classid': 42},)
@@ -234,10 +239,20 @@ class EnvironmentTest(SimpleTestCase):
             self.assertEqual(ocra.get_ocra_instructor_email_from_classid('42'), ['teacher@example.invalid'])
             self.assertIn('42', cursor.execute.call_args.args[0])
 
-            cursor.fetchall.return_value = ({'title': 'Sample book'},)
+            cdl_connect.assert_not_called()
+            cdl_cursor = cdl_connect.return_value.cursor.return_value.__enter__.return_value
+            cdl_cursor.fetchall.return_value = [{'title': 'Sample book'}]
             with patch('ocra_lookup_app.lib.cdl.db_stuff', DbStuff()):
                 self.assertEqual(CDL_Checker().populate_cdl_titles(), [{'title': 'Sample book'}])
-            connect.assert_called_with(user='title_reader', password='sample-title', database='titles', **options)
+            cdl_connect.assert_called_once_with(
+                host='localhost',
+                user='title_reader',
+                password='sample-title',
+                database='titles',
+                charset='utf8mb4',
+                cursorclass=CDLDictCursor,
+            )
+            self.assertEqual(connect.call_count, 2)
 
 
 class VersionTest(SimpleTestCase):
