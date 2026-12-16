@@ -1,29 +1,26 @@
-# syntax=docker/dockerfile:1
+## Use the Python 3.12.16 image based on Debian Bookworm.
+## Docker downloads it from Docker Hub if it isn't available locally.
+FROM python:3.12.16-bookworm
 
-## Note: best-practice for comments in a Dockerfile is _not_ to have them inline with commands.
+## Copy the uv executable from Astral's image so the container can install packages and run Django.
+COPY --from=ghcr.io/astral-sh/uv:0.13.10 /uv /usr/local/bin/uv
 
-## specifies base-image; Docker will pull this image from Docker Hub if it's not already locally available
-FROM python:3.8
+## PYTHONDONTWRITEBYTECODE keeps Python from writing .pyc files into the mounted checkout.
+## PYTHONUNBUFFERED makes Python output and errors appear immediately in the container logs.
+## UV_PROJECT_ENVIRONMENT keeps the container's virtual environment outside the mounted checkout
+## so it stays separate from the local .venv.
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    UV_PROJECT_ENVIRONMENT=/app/venv
 
-## prevents python from writing pyc files to disc (was in tutorial)
-ENV PYTHONDONTWRITEBYTECODE=1  
+## Set the working directory for the commands that follow. Docker creates it if necessary.
+WORKDIR /app/project
 
-## prevents python from buffering stdout and stderr (forces it to print everything immediately) (was in tutorial)
-ENV PYTHONUNBUFFERED=1
+## Copy the dependency files first so Docker can reuse the installed packages when only application code changes.
+COPY pyproject.toml uv.lock ./
 
-## sets the working directory inside your container 
-##  - if it doesn't exist, Docker will create it. 
-##  - all RUN commands that follow will be run from this directory.
-WORKDIR /container_project_stuff/ocra_lookup_project
+## Install the locked dependencies, including the local group. Stop the build if uv.lock is out of date.
+RUN uv sync --locked --group local
 
-## creates a 'logs' directory within the container
-RUN mkdir /container_project_stuff/logs
-
-## creates an 'example_data_source' directory within the container
-RUN mkdir /container_project_stuff/example_data_source
-
-## copies the contents of the current host directory (django_template_42_project) into the container at /container_project_stuff/ocra_lookup_project
-COPY . /container_project_stuff/ocra_lookup_project/
-
-## runs the pip install command inside the container
-RUN pip install -r ./config/requirements_localdev.txt 
+## Copy the application into the working directory, skipping files listed in .dockerignore.
+COPY . .

@@ -1,23 +1,28 @@
-version: "3.8"
-## Specifies the version of the Compose file-format; must be compatible with the version of the Docker Engine.
-## See: https://docs.docker.com/compose/compose-file/compose-versioning/
-   
 services:
   web:
-    build: 
-      context: .
-      dockerfile: Dockerfile
-    container_name: django_template_4p2_stuff-web-container
+    build: .
     volumes:
-      - .:/container_project_stuff/ocra_lookup_project    # maps the current 'project' directory on the host to '/container_project_stuff/the_project' in the Docker container.
-      - ../DBs:/container_project_stuff/DBs     # maps the 'stuff/DBs' directory on the host to '/container_project_stuff/DBs' in the Docker container.
-      - ../logs:/container_project_stuff/logs   # maps the 'stuff/logs' directory on the host to '/container_project_stuff/logs' in the Docker container.
-    ports:
-      - "8000:8000"
-
+      - .:/app/project
+      - ../DBs:/app/DBs
+      - ../logs:/app/logs
+      - ../tsv_output:/app/tsv_output
+      - type: bind
+        source: ../.env
+        target: /app/.env
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../pdf_data.json
+        target: /app/pdf_data.json
+        bind:
+          create_host_path: false
     environment:
-      - OCRA_LKP__ENV_SETTINGS_PATH=config/settings_localdev_env.sh  # used by django's config/wsgi.py to load settings
-
-    env_file: ./config/settings_localdev_env.sh                       # i don't exactly understand how this is required, but from testing, it is.
-
-    command: /bin/bash -c "python manage.py runserver 0.0.0.0:8000"   # this not only starts run-server, but keeps the container running.
+      OCRA_LKP__DATABASES_JSON: '{"default":{"ENGINE":"django.db.backends.sqlite3","NAME":"../DBs/db.sqlite3"}}'
+      OCRA_LKP__PDF_JSON_PATH: ../pdf_data.json
+      OCRA_LKP__LOG_PATH: ../logs/ocra_lookup.log
+      OCRA_LKP__STATIC_ROOT: ../static
+      OCRA_LKP__TSV_OUTPUT_DIR_PATH: ../tsv_output
+    ports:
+      - "127.0.0.1:8000:8000"
+    command: uv run --locked ./manage.py runserver 0.0.0.0:8000
