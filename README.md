@@ -8,7 +8,7 @@ Staff enter a course code and instructor email to find an OCRA reading list. The
 
 ## Local setup
 
-Install the [MySQL client libraries and development headers](https://pypi.org/project/mysqlclient/2.1.1/) before the first sync. The app uses `mysqlclient` for OCRA and CDL lookups even when Django uses SQLite. You can use MySQL client libraries or MariaDB Connector/C. Make sure `mysql_config` or `mariadb_config` is on your `PATH` when building the driver. You don't need a local MySQL server.
+Install the [MySQL client libraries and development headers](https://pypi.org/project/mysqlclient/2.1.1/) before the first sync. The app uses `mysqlclient` for OCRA and PyMySQL for CDL even when Django uses SQLite. You can build `mysqlclient` with MySQL client libraries or MariaDB Connector/C. Make sure `mysql_config` or `mariadb_config` is on your `PATH` when building the driver. You don't need a local MySQL server.
 
 Run these commands from the Git checkout. [uv](https://docs.astral.sh/uv/) uses the Python range in `pyproject.toml` and installs the versions in `uv.lock`.
 
@@ -43,7 +43,7 @@ The first command runs all tests in `ocra_lookup_app/tests.py`. The second runs 
 
 Both test commands use an in-memory SQLite database in every environment, even when the app uses MySQL. Before Django reads `../.env`, `run_tests.py` overrides `OCRA_LKP__DATABASES_JSON` for the test process only. The tests need no MySQL permissions and leave the application database untouched. They do not check MySQL-specific behavior.
 
-The test runner also redirects the PDF index, TSV output and static files to a temporary directory and discards file logs. It blocks direct calls to `MySQLdb.connect()` so tests cannot reach OCRA or CDL through the lookup code. The lookup tests supply sample readings.
+The test runner also redirects the PDF index, TSV output and static files to a temporary directory and discards file logs. It blocks direct calls to `MySQLdb.connect()` and `pymysql.connect()` so tests cannot reach OCRA or CDL through the lookup code. The lookup tests supply sample readings.
 
 ## Primary dependencies
 
@@ -54,6 +54,7 @@ The test runner also redirects the PDF index, TSV output and static files to a t
 | Django | The views, forms, templates, database model and tests in `ocra_lookup_app/`. Django also brings in `asgiref` and `sqlparse`. |
 | python-dotenv | `config/settings.py` reads `../.env` without expanding variables inside values. |
 | fuzzywuzzy | `ocra_lookup_app/lib/cdl.py` compares reading titles with CDL titles. |
-| mysqlclient | `ocra_lookup_app/lib/query_ocra.py` imports this driver as `MySQLdb` for OCRA and CDL. Django uses the same driver when its database is MySQL. |
+| mysqlclient | `ocra_lookup_app/lib/query_ocra.py` imports this driver as `MySQLdb` for OCRA. Django uses the same driver when its database is MySQL. |
+| PyMySQL | `DbStuff.get_CDL_db_connection()` uses this driver for CDL. The `rsa` extra installs `cryptography` for authentication. |
 
 The version page needs Git and a checkout. The test suite uses Django’s built-in test tools. The older `config/requirements*` files record the previous setup. The application no longer uses shellvars or pip-tools, and no Python code imports the previously listed Requests package. Use `uv tree --locked --universal --all-groups` to see how the current packages depend on each other.
