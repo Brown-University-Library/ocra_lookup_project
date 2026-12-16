@@ -21,11 +21,10 @@ class QueryOcra:
         sql = f"SELECT * FROM `banner_courses` WHERE `subject` LIKE '{course_department_code}' AND `course` LIKE '{course_number}' ORDER BY `banner_courses`.`term` DESC"
         log.debug( f'sql, ``{sql}``' )
         result_set: list = []
-        with db_connection:
-            with db_connection.cursor() as db_cursor:
-                db_cursor.execute( sql )
-                result_set = list( db_cursor.fetchall() )  # list() only needed for pylance type-checking
-                assert type(result_set) == list
+        with db_connection, db_connection.cursor() as db_cursor:
+            db_cursor.execute(sql)
+            result_set = list(db_cursor.fetchall())
+            assert type(result_set) == list
         log.debug( f'result_set, ``{result_set}``' )
         if result_set:
             for entry in result_set:
@@ -48,11 +47,10 @@ class QueryOcra:
         sql = f"SELECT classes.classid, instructors.facultyid, instructors.email FROM reserves.classes, reserves.instructors WHERE classes.facultyid = instructors.facultyid AND classid = {class_id}"
         log.debug( f'sql, ``{sql}``' )
         result_set: list = []
-        with db_connection:
-            with db_connection.cursor() as db_cursor:
-                db_cursor.execute( sql )
-                result_set = list( db_cursor.fetchall() )  # list() only needed for pylance type-checking
-                assert type(result_set) == list
+        with db_connection, db_connection.cursor() as db_cursor:
+            db_cursor.execute(sql)
+            result_set = list(db_cursor.fetchall())
+            assert type(result_set) == list
         log.debug( f'result_set, ``{result_set}``' )
         emails = []
         for entry in result_set:
@@ -75,7 +73,7 @@ class QueryOcra:
             Allows for multiple class_ids per email, and returns the highest (latest) class_id. 
             Called by main() """
         ## convert keys to integers and sort them -----------------------
-        int_keys = sorted( [int(key) for key in existing_classid_to_email_map.keys()] )
+        int_keys = sorted(int(key) for key in existing_classid_to_email_map)
         temp_int_dict = {}
         for key in int_keys:
             temp_int_dict[key] = existing_classid_to_email_map[str(key)]
@@ -92,7 +90,7 @@ class QueryOcra:
         log.debug( f'count of all_articles_results, ``{len(all_articles_results)}``' )
         ( article_results, audio_results, ebook_results, excerpt_results, video_results, website_results ) = ( [], [], [], [], [], [] )
         for result in all_articles_results:
-            if 'format' in result.keys():
+            if 'format' in result:
                 if result['format'].strip() == 'article':
                     article_results.append( result )
                 elif result['format'].strip() == 'audio':
@@ -137,8 +135,8 @@ class QueryOcra:
             Called by main() """
         assert type( all_course_results ) == dict
         ocra_data_found_check = False
-        for ( class_id, classid_results ) in all_course_results.items():
-            for ( format, format_results ) in classid_results.items():
+        for classid_results in all_course_results.values():
+            for format_results in classid_results.values():
                 if len(format_results) > 0:
                     ocra_data_found_check = True
         log.debug( f'ocra_data_found_check, ``{ocra_data_found_check}``' )
@@ -172,7 +170,7 @@ class DbStuff:
                     cursorclass=MySQLdb.cursors.DictCursor )  # DictCursor means results will be dictionaries (yay!)
             log.debug( f'made db_connection with MySQLdb.connect(), ``{db_connection}``' )
         except:
-            log.exception( f'MySQLdb.connect() failed; traceback follows...' )
+            log.exception('MySQLdb.connect() failed')
             raise   ## re-raise the exception
         return db_connection
 
