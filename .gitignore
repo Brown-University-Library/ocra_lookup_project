@@ -3,4 +3,8 @@
 *.sqlite*
 *pycache*
 env
-migrations
+.venv/
+__pycache__/
+.ruff_cache/
+.env
+.env_*
