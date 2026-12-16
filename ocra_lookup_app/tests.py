@@ -78,6 +78,17 @@ class CourseInfoTest(TestCase):
 
 
 class LookupTest(TestCase):
+    def test_cdl_title_match_with_transposed_letters(self) -> None:
+        """
+        Checks that a transposed pair of letters still yields a possible CDL match.
+        """
+        checker = CDL_Checker()
+        checker.CDL_TITLES = [{'title': 'The Seasons'}, {'title': 'Light and Sound'}]
+
+        ## Levenshtein scores this typo above the cutoff of 80. The fallback scores it below.
+        matches = checker.search_cdl('The Sensoas')
+        self.assertEqual([match['title'] for match in matches], ['The Seasons'])
+
     def test_lookup_and_download(self) -> None:
         """
         Checks form protection, the results redirect, saved data and the downloaded reading list.
