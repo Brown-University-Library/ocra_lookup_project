@@ -6,7 +6,7 @@ TODO: update to be able to run stand-alone again.
 
 import datetime, json, logging, os, pprint
 
-import pymysql
+import MySQLdb.connections
 # from lib import db_stuff
 from django.conf import settings
 from ocra_lookup_app.lib.query_ocra import DbStuff
@@ -30,7 +30,7 @@ log.debug( 'logging ready' )
 db_stuff = DbStuff()
 
 ## get db connection ------------------------------------------------
-db_connection: pymysql.connections.Connection = db_stuff.get_db_connection()  # connection configured to return rows in dictionary format
+db_connection: MySQLdb.connections.Connection = db_stuff.get_db_connection()  # connection configured to return rows in dictionary format
 
 ## run query --------------------------------------------------------
 start_time = datetime.datetime.now()

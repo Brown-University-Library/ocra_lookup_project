@@ -1,23 +1,27 @@
-import datetime, json, logging, os, pprint
+import datetime
+import json
+import logging
+import os
+import pprint
+from uuid import UUID
 
-import trio
-# from .forms import CourseAndEmailForm
-from django.conf import settings 
+from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.forms.models import model_to_dict
-from django.http import FileResponse, HttpResponse, HttpResponseBadRequest, HttpResponseNotFound, HttpResponseRedirect, HttpResponseServerError
-from django.shortcuts import get_object_or_404
-from django.shortcuts import render
+from django.http import (
+    FileResponse,
+    HttpRequest,
+    HttpResponse,
+    HttpResponseBadRequest,
+    HttpResponseNotFound,
+    HttpResponseRedirect,
+)
+from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.views.decorators.csrf import ensure_csrf_cookie
-from ocra_lookup_app.forms import CourseAndEmailForm 
-from ocra_lookup_app.lib import csv_maker
-from ocra_lookup_app.lib import leganto_final_processor
-from ocra_lookup_app.lib import results_view_helper
-from ocra_lookup_app.lib import version_helper
-from ocra_lookup_app.lib.version_helper import GatherCommitAndBranchData
+
+from ocra_lookup_app.forms import CourseAndEmailForm
+from ocra_lookup_app.lib import csv_maker, leganto_final_processor, results_view_helper, version_helper
 from ocra_lookup_app.models import CourseInfo
-from uuid import UUID
 
 log = logging.getLogger(__name__)
 
@@ -220,19 +224,17 @@ def error_check( request ):
         return HttpResponseNotFound( '<div>404 / Not Found</div>' )
 
 
-def version( request ):
-    """ Returns basic branch and commit data. """
-    log.debug( 'starting version()' )
+def version(request: HttpRequest) -> HttpResponse:
+    """
+    Returns the Git version and request details as JSON.
+    Called by: Django's URL dispatcher
+    """
+    log.debug('starting version()')
     rq_now = datetime.datetime.now()
-    gatherer = GatherCommitAndBranchData()
-    trio.run( gatherer.manage_git_calls )
-    commit = gatherer.commit
-    branch = gatherer.branch
-    info_txt = commit.replace( 'commit', branch )
-    context = version_helper.make_context( request, rq_now, info_txt )
-    output = json.dumps( context, sort_keys=True, indent=2 )
-    log.debug( f'output, ``{output}``' )
-    return HttpResponse( output, content_type='application/json; charset=utf-8' )
+    context = version_helper.make_context(request, rq_now, version_helper.get_version())
+    output = json.dumps(context, sort_keys=True, indent=2)
+    log.debug(f'output, ``{output}``')
+    return HttpResponse(output.encode('utf-8'), content_type='application/json; charset=utf-8')
 
 
 def root( request ):

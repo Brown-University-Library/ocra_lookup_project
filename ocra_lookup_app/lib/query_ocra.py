@@ -1,7 +1,11 @@
-import logging, pprint, os
-# import pmysql
-import pymysql.cursors
+import logging
+import os
+import pprint
 
+import MySQLdb.connections
+import MySQLdb.cursors
+import pymysql.connections
+import pymysql.cursors
 
 log = logging.getLogger(__name__)
 
@@ -17,15 +21,14 @@ class QueryOcra:
             Called by ... """
         class_id_list = []
         ## run query to get class_id entries ----------------------------
-        db_connection: pymysql.connections.Connection = self.db_stuff.get_db_connection()  # connection configured to return rows in dictionary format
+        db_connection: MySQLdb.connections.Connection = self.db_stuff.get_db_connection()  # connection configured to return rows in dictionary format
         sql = f"SELECT * FROM `banner_courses` WHERE `subject` LIKE '{course_department_code}' AND `course` LIKE '{course_number}' ORDER BY `banner_courses`.`term` DESC"
         log.debug( f'sql, ``{sql}``' )
         result_set: list = []
-        with db_connection:
-            with db_connection.cursor() as db_cursor:
-                db_cursor.execute( sql )
-                result_set = list( db_cursor.fetchall() )  # list() only needed for pylance type-checking
-                assert type(result_set) == list
+        with db_connection, db_connection.cursor() as db_cursor:
+            db_cursor.execute(sql)
+            result_set = list(db_cursor.fetchall())
+            assert type(result_set) == list
         log.debug( f'result_set, ``{result_set}``' )
         if result_set:
             for entry in result_set:
@@ -44,15 +47,14 @@ class QueryOcra:
             Called by...  """
         log.debug( f'starting get_ocra_instructor_email_from_classid() with class_id, ``{class_id}``' )
         ## run query to get email address -------------------------------
-        db_connection: pymysql.connections.Connection = self.db_stuff.get_db_connection()  # connection configured to return rows in dictionary format
+        db_connection: MySQLdb.connections.Connection = self.db_stuff.get_db_connection()  # connection configured to return rows in dictionary format
         sql = f"SELECT classes.classid, instructors.facultyid, instructors.email FROM reserves.classes, reserves.instructors WHERE classes.facultyid = instructors.facultyid AND classid = {class_id}"
         log.debug( f'sql, ``{sql}``' )
         result_set: list = []
-        with db_connection:
-            with db_connection.cursor() as db_cursor:
-                db_cursor.execute( sql )
-                result_set = list( db_cursor.fetchall() )  # list() only needed for pylance type-checking
-                assert type(result_set) == list
+        with db_connection, db_connection.cursor() as db_cursor:
+            db_cursor.execute(sql)
+            result_set = list(db_cursor.fetchall())
+            assert type(result_set) == list
         log.debug( f'result_set, ``{result_set}``' )
         emails = []
         for entry in result_set:
@@ -75,7 +77,7 @@ class QueryOcra:
             Allows for multiple class_ids per email, and returns the highest (latest) class_id. 
             Called by main() """
         ## convert keys to integers and sort them -----------------------
-        int_keys = sorted( [int(key) for key in existing_classid_to_email_map.keys()] )
+        int_keys = sorted(int(key) for key in existing_classid_to_email_map)
         temp_int_dict = {}
         for key in int_keys:
             temp_int_dict[key] = existing_classid_to_email_map[str(key)]
@@ -92,7 +94,7 @@ class QueryOcra:
         log.debug( f'count of all_articles_results, ``{len(all_articles_results)}``' )
         ( article_results, audio_results, ebook_results, excerpt_results, video_results, website_results ) = ( [], [], [], [], [], [] )
         for result in all_articles_results:
-            if 'format' in result.keys():
+            if 'format' in result:
                 if result['format'].strip() == 'article':
                     article_results.append( result )
                 elif result['format'].strip() == 'audio':
@@ -137,8 +139,8 @@ class QueryOcra:
             Called by main() """
         assert type( all_course_results ) == dict
         ocra_data_found_check = False
-        for ( class_id, classid_results ) in all_course_results.items():
-            for ( format, format_results ) in classid_results.items():
+        for classid_results in all_course_results.values():
+            for format_results in classid_results.values():
                 if len(format_results) > 0:
                     ocra_data_found_check = True
         log.debug( f'ocra_data_found_check, ``{ocra_data_found_check}``' )
@@ -158,33 +160,36 @@ class DbStuff:
         self.CDL_PASSWORD = os.environ['OCRA_LKP__CDL_DB_PASSWORD']
         self.CDL_DB = os.environ['OCRA_LKP__CDL_DB_DATABASE_NAME']
 
-    def get_db_connection( self ) -> pymysql.connections.Connection:
+    def get_db_connection( self ) -> MySQLdb.connections.Connection:
         """ Returns a connection to the database. """
         log.debug( 'starting get_db_connection()' )
         try:
-            db_connection: pymysql.connections.Connection = pymysql.connect(  ## the with auto-closes the connection on any problem
+            db_connection: MySQLdb.connections.Connection = MySQLdb.connect(  ## the with auto-closes the connection on any problem
                     host=self.HOST,
                     user=self.USERNAME,
                     password=self.PASSWORD,
                     database=self.DB,
                     charset='utf8mb4',
-                    cursorclass=pymysql.cursors.DictCursor )  # DictCursor means results will be dictionaries (yay!)
-            log.debug( f'made db_connection with PyMySQL.connect(), ``{db_connection}``' )
+                    multi_statements=False,
+                    cursorclass=MySQLdb.cursors.DictCursor )  # DictCursor means results will be dictionaries (yay!)
+            log.debug( f'made db_connection with MySQLdb.connect(), ``{db_connection}``' )
         except:
-            log.exception( f'PyMySQL.connect() failed; traceback follows...' )
+            log.exception('MySQLdb.connect() failed')
             raise   ## re-raise the exception
         return db_connection
 
-    def get_CDL_db_connection( self ):  # yes, yes, i should obviously refactor these two
-        log.debug( 'starting get_CDL_db_connection()' )
-        db_connection = pymysql.connect(  ## the with auto-closes the connection on any problem
-                host=self.HOST,
-                user=self.CDL_USERNAME,
-                password=self.CDL_PASSWORD,
-                database=self.CDL_DB,
-                charset='utf8mb4',
-                cursorclass=pymysql.cursors.DictCursor )  # DictCursor means results will be dictionaries (yay!)
-        log.debug( f'made db_connection with PyMySQL.connect(), ``{db_connection}``' )
-        return db_connection
+    def get_CDL_db_connection(self) -> pymysql.connections.Connection:
+        """
+        Opens a CDL connection that returns rows by column name.
+        Called by: cdl.CDL_Checker.populate_cdl_titles()
+        """
+        return pymysql.connect(
+            host=self.HOST,
+            user=self.CDL_USERNAME,
+            password=self.CDL_PASSWORD,
+            database=self.CDL_DB,
+            charset='utf8mb4',
+            cursorclass=pymysql.cursors.DictCursor,
+        )
 
     ## end class DbStuff()
