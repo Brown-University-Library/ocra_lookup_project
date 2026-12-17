@@ -57,4 +57,4 @@ The test runner also redirects the PDF index, TSV output and static files to a t
 | mysqlclient | `ocra_lookup_app/lib/query_ocra.py` imports this driver as `MySQLdb` for OCRA. Django uses the same driver when its database is MySQL. |
 | PyMySQL | `DbStuff.get_CDL_db_connection()` uses this driver for CDL. The `rsa` extra installs `cryptography` for authentication. |
 
-The version page needs Git and a checkout. The test suite uses Django’s built-in test tools. The older `config/requirements*` files record the previous setup. The application no longer uses shellvars or pip-tools, and no Python code imports the previously listed Requests package. Use `uv tree --locked --universal --all-groups` to see how the current packages depend on each other.
+The version page needs Git and a checkout. The test suite uses Django’s built-in test tools. Use `uv tree --locked --universal --all-groups` to see how the current packages depend on each other.

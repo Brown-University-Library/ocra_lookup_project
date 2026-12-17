@@ -237,7 +237,7 @@ When implementing a change (especially from an issue/task):
 
 ## Agent project index
 
-- Start with `pyproject.toml` and `uv.lock`. The application uses Python 3.12 and Django 5.2. All groups install `mysqlclient` for OCRA and `pymysql[rsa]` for CDL. Django uses SQLite locally and `mysqlclient` when configured for MySQL. The older requirements files under `config/` are historical.
+- Start with `pyproject.toml` and `uv.lock`. The application uses Python 3.12 and Django 5.2. All groups install `mysqlclient` for OCRA and `pymysql[rsa]` for CDL. Django uses SQLite locally and `mysqlclient` when configured for MySQL.
 - `config/settings.py` loads `../.env` directly for management commands, WSGI and tests. Existing process values take precedence. Relative paths in settings start at the checkout. See `example.env` for the variables.
 - `manage.py test` delegates to `run_tests.py`. Keep test setup there. Both commands override `OCRA_LKP__DATABASES_JSON` before Django starts so tests always use in-memory SQLite, even when the app uses MySQL. They redirect file access and block `MySQLdb.connect()` and `pymysql.connect()`. Check MySQL-specific behavior separately.
 - All tests are in `ocra_lookup_app/tests.py`. The five classes are `ErrorCheckTest`, `CourseInfoTest`, `LookupTest`, `EnvironmentTest` and `VersionTest`.
